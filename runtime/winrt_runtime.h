@@ -20,7 +20,7 @@
 
 void caml_winrt_raise_hr(HRESULT hr);
 value caml_winrt_wrap_inspectable(IInspectable *ptr);
-HSTRING caml_winrt_utf8_to_hstring(const char *utf8);
+HSTRING caml_winrt_utf8_to_hstring(const char *utf8, size_t utf8_len);
 value caml_winrt_hstring_to_ocaml(HSTRING hs);
 
 #define CHECK_HR(hr)                                                           \

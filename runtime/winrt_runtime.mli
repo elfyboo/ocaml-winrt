@@ -1,17 +1,32 @@
 exception Winrt_error of int32 * string
+(** An HRESULT and its formatted system error message. *)
 
-type apartment =
-  | Single_threaded
-  | Multi_threaded
-
-(** GC-managed COM [IInspectable*] pointer. Automatically calls [Release()] when collected. *)
-type inspectable
-
-val init : apartment -> unit
+val init : multithreaded:bool -> unit
 val uninit : unit -> unit
-val string_to_hstring : string -> nativeint
-val hstring_to_string : nativeint -> string
-val delete_hstring : nativeint -> unit
 
-(** [get_activation_factory class_id iid_str] activates a WinRT static factory. *)
-val get_activation_factory : string -> string -> inspectable
+(** A Windows Runtime [HSTRING] handle.
+
+    Values of this type own one HSTRING reference. The caller must release it
+    with [delete_hstring]; handles are not managed by the OCaml GC. *)
+type hstring
+
+val string_to_hstring : string -> hstring
+(** [string_to_hstring value] creates an HSTRING containing the UTF-16
+    equivalent of the UTF-8 string [value]. Embedded NUL bytes are preserved.
+
+    Raises [Invalid_argument] if [value] is not well-formed UTF-8 and
+    [Winrt_error] if [WindowsCreateString] fails. *)
+
+val hstring_to_string : hstring -> string
+(** [hstring_to_string handle] decodes the complete contents of [handle] as
+    UTF-8. Embedded NUL bytes are preserved. The handle remains valid.
+
+    Raises [Invalid_argument] if the HSTRING contains an unpaired UTF-16
+    surrogate and [Winrt_error] if [WindowsGetStringRawBuffer] or the
+    conversion fails. *)
+
+val delete_hstring : hstring -> unit
+(** [delete_hstring handle] releases the HSTRING reference by calling
+    [WindowsDeleteString]. Do not use [handle] after this call.
+
+    Raises [Winrt_error] if [WindowsDeleteString] fails. *)

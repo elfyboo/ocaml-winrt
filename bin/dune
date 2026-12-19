@@ -1,0 +1,4 @@
+(executable
+ (public_name ocaml_winrt)
+ (name main)
+ (libraries ocaml_winrt))

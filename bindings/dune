@@ -1,0 +1,4 @@
+(library
+ (name winrt)
+ (public_name winrt)
+ (libraries winrt_runtime))

@@ -1,0 +1,12 @@
+(library
+ (name winrt_gen)
+ (public_name winrt_gen)
+ (modules ir codegen)
+ (libraries winrt_runtime))
+
+(executable
+ (name main)
+ (public_name ocaml-winrt-gen)
+ (package winrt_gen)
+ (modules main)
+ (libraries winrt_gen))

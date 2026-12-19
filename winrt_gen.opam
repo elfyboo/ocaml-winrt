@@ -14,6 +14,7 @@ depends: [
   "ocaml" {>= "5.1"}
   "dune" {>= "3.22"}
   "winrt_runtime"
+  "yojson"
   "odoc" {with-doc}
 ]
 build: [

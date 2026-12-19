@@ -36,7 +36,8 @@
   (ocaml
    (>= 5.1))
   dune
-  winrt_runtime)
+  winrt_runtime
+  yojson)
  (tags
   ("windows" "winrt" "codegen" "ffi")))
 

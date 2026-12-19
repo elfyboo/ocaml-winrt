@@ -12,3 +12,4 @@ let () =
   Gc.full_major ();
   Winrt_runtime.uninit ();
   print_endline "WinRT runtime smoke test passed!"
+;;

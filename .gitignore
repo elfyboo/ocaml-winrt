@@ -17,6 +17,8 @@
 
 # ocamlbuild and Dune default working directory
 _build/
+*.install
+
 
 # ocamlbuild targets
 *.byte
@@ -34,3 +36,11 @@ setup.log
 
 # Local OPAM switch
 _opam/
+
+
+# .NET / WinmdDumper
+tools/**/bin/
+tools/**/obj/
+
+# Temporary metadata dumps
+*.json

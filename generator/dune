@@ -2,7 +2,7 @@
  (name winrt_gen)
  (public_name winrt_gen)
  (modules ir codegen)
- (libraries winrt_runtime))
+ (libraries winrt_runtime yojson))
 
 (executable
  (name main)

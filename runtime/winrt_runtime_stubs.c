@@ -1,19 +1,6 @@
-#define CAML_NAME_SPACE
-#include <caml/alloc.h>
-#include <caml/callback.h>
-#include <caml/custom.h>
-#include <caml/fail.h>
-#include <caml/memory.h>
-#include <caml/mlvalues.h>
+#include "winrt_runtime.h"
 
-
-#include <inspectable.h>
-#include <roapi.h>
-#include <windows.h>
-#include <winstring.h>
-
-
-static void raise_winrt_error(HRESULT hr) {
+void caml_winrt_raise_hr(HRESULT hr) {
   char *msg_buf = NULL;
   FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
                      FORMAT_MESSAGE_IGNORE_INSERTS,
@@ -37,16 +24,6 @@ static void raise_winrt_error(HRESULT hr) {
   CAMLreturn0;
 }
 
-#define CHECK_HR(hr)                                                           \
-  do {                                                                         \
-    HRESULT _hr = (hr);                                                        \
-    if (FAILED(_hr))                                                           \
-      raise_winrt_error(_hr);                                                  \
-  } while (0)
-
-/* GC Custom Block for IInspectable* */
-#define Inspectable_val(v) (*((IInspectable **)Data_custom_val(v)))
-
 static void finalize_inspectable(value v) {
   IInspectable *ptr = Inspectable_val(v);
   if (ptr != NULL) {
@@ -68,7 +45,6 @@ value caml_winrt_wrap_inspectable(IInspectable *ptr) {
   CAMLreturn(v);
 }
 
-/* Apartment Init */
 CAMLprim value caml_winrt_init(value v_apt) {
   CAMLparam1(v_apt);
   RO_INIT_TYPE type =
@@ -86,11 +62,10 @@ CAMLprim value caml_winrt_uninit(value v_unit) {
   CAMLreturn(Val_unit);
 }
 
-/* HSTRING Marshaling (UTF-8 <-> UTF-16) */
-static HSTRING utf8_to_hstring_raw(const char *utf8) {
+HSTRING caml_winrt_utf8_to_hstring(const char *utf8) {
   int wlen = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, NULL, 0);
   if (wlen <= 0)
-    raise_winrt_error(E_INVALIDARG);
+    caml_winrt_raise_hr(E_INVALIDARG);
   wchar_t *wbuf = (wchar_t *)malloc(wlen * sizeof(wchar_t));
   MultiByteToWideChar(CP_UTF8, 0, utf8, -1, wbuf, wlen);
 
@@ -101,16 +76,9 @@ static HSTRING utf8_to_hstring_raw(const char *utf8) {
   return hs;
 }
 
-CAMLprim value caml_winrt_string_to_hstring(value v_str) {
-  CAMLparam1(v_str);
-  HSTRING hs = utf8_to_hstring_raw(String_val(v_str));
-  CAMLreturn(caml_copy_nativeint((intnat)hs));
-}
-
-CAMLprim value caml_winrt_hstring_to_string(value v_hs) {
-  CAMLparam1(v_hs);
+value caml_winrt_hstring_to_ocaml(HSTRING hs) {
+  CAMLparam0();
   CAMLlocal1(v_res);
-  HSTRING hs = (HSTRING)Nativeint_val(v_hs);
   UINT32 wlen = 0;
   const wchar_t *wbuf = WindowsGetStringRawBuffer(hs, &wlen);
   if (wlen == 0) {
@@ -125,6 +93,18 @@ CAMLprim value caml_winrt_hstring_to_string(value v_hs) {
   CAMLreturn(v_res);
 }
 
+CAMLprim value caml_winrt_string_to_hstring(value v_str) {
+  CAMLparam1(v_str);
+  HSTRING hs = caml_winrt_utf8_to_hstring(String_val(v_str));
+  CAMLreturn(caml_copy_nativeint((intnat)hs));
+}
+
+CAMLprim value caml_winrt_hstring_to_string(value v_hs) {
+  CAMLparam1(v_hs);
+  HSTRING hs = (HSTRING)Nativeint_val(v_hs);
+  CAMLreturn(caml_winrt_hstring_to_ocaml(hs));
+}
+
 CAMLprim value caml_winrt_delete_hstring(value v_hs) {
   CAMLparam1(v_hs);
   HSTRING hs = (HSTRING)Nativeint_val(v_hs);
@@ -132,11 +112,10 @@ CAMLprim value caml_winrt_delete_hstring(value v_hs) {
   CAMLreturn(Val_unit);
 }
 
-/* Activation Factory */
 CAMLprim value caml_winrt_get_activation_factory(value v_class_id,
                                                  value v_iid_str) {
   CAMLparam2(v_class_id, v_iid_str);
-  HSTRING hs_class = utf8_to_hstring_raw(String_val(v_class_id));
+  HSTRING hs_class = caml_winrt_utf8_to_hstring(String_val(v_class_id));
 
   IID iid;
   int wlen =
@@ -147,7 +126,7 @@ CAMLprim value caml_winrt_get_activation_factory(value v_class_id,
   free(wiid);
   if (FAILED(hr_iid)) {
     WindowsDeleteString(hs_class);
-    raise_winrt_error(hr_iid);
+    caml_winrt_raise_hr(hr_iid);
   }
 
   IInspectable *factory = NULL;

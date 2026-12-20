@@ -1,22 +1,28 @@
 #include "winrt_runtime.h"
+#include <stdlib.h>
 
-CAMLprim value caml_winrt_hstring_probe(value v_unit) {
-    CAMLparam1(v_unit);
-    static const wchar_t text[] = L"WinRT";
+CAMLprim value caml_winrt_hstring_probe(value v_string) {
+    CAMLparam1(v_string);
+    const char *src = String_val(v_string);
+    int src_len = (int)caml_string_length(v_string);
+    int wlen = 0;
+    if (src_len > 0) {
+        wlen = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, src, src_len, NULL, 0);
+        if (wlen == 0) caml_failwith("MultiByteToWideChar sizing failed");
+    }
+    wchar_t *wbuf = wlen > 0 ? malloc((size_t)wlen * sizeof(wchar_t)) : NULL;
+    if (wlen > 0 && wbuf == NULL) caml_raise_out_of_memory();
+    if (wlen > 0 &&
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, src, src_len, wbuf, wlen) == 0) {
+        free(wbuf);
+        caml_failwith("MultiByteToWideChar conversion failed");
+    }
     HSTRING hs = NULL;
-
-    HRESULT hr = WindowsCreateString(text, 5, &hs);
-    if (FAILED(hr)) {
-        caml_failwith("WindowsCreateString failed");
-    }
-    if (hs == NULL) {
-        caml_failwith("WindowsCreateString returned a null HSTRING");
-    }
-
+    HRESULT hr = WindowsCreateString(wbuf, (UINT32)wlen, &hs);
+    free(wbuf);
+    if (FAILED(hr)) caml_failwith("WindowsCreateString failed");
     hr = WindowsDeleteString(hs);
-    if (FAILED(hr)) {
-        caml_failwith("WindowsDeleteString failed");
-    }
+    if (FAILED(hr)) caml_failwith("WindowsDeleteString failed");
     CAMLreturn(Val_unit);
 }
 
